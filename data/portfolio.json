@@ -23,25 +23,25 @@
       "dates": "2025 — Present",
       "role": "Data Scientist",
       "company": "Verizon",
-      "description": "Developed a real-time churn-prediction engine with a team of 4 that reduced customer attrition by 18%. Conducted breakeven analyses across risk segments, uncovering multimillion-dollar margin opportunities."
+      "description": "Built and deployed a production Streamlit profitability platform combining predictive device-lifetime modeling with financial metrics to calculate lifetime revenue, cost, and profitability at the line and account levels. Developed agentic AI workflows using Claude and Gemini, including single- and multi-agent systems with tool use and MCP-based database integrations, to automate complex analytical workflows previously performed manually by Data Scientists. Built validation workflows comparing agent-generated analyses against human-produced results, with systems actively used by the team."
     },
     {
       "dates": "2024 — 2025",
       "role": "Data Scientist",
       "company": "USDOT Volpe Center",
-      "description": "Deployed RAG applications for internal documentation, driving a 30% increase in information retrieval efficiency."
+      "description": "Built a Retrieval-Augmented Generation (RAG) system for technical documentation retrieval, improving retrieval efficiency by approximately 30% and reducing manual search effort by more than 200 hours annually. Optimized a LightGBM model to predict offshore equipment failures and safety incidents, improving risk assessment accuracy by 40%."
     },
     {
       "dates": "2023 — 2024",
       "role": "Software Engineer Co-op",
       "company": "Wolters Kluwer",
-      "description": "Architected RESTful microservice for translation of medical content, enabling processing of 100K+ medical documents daily."
+      "description": "Developed RESTful Spring Boot microservice for translation of medical content in UpToDate application using Google Cloud Translation, enabling processing of 100K+ medical documents daily. Re-implemented image retrieval backend using Elasticsearch, S3, and JAX-RS, reducing load time by 20%."
     },
     {
       "dates": "2022 — 2023",
-      "role": "Data Science Co-op",
+      "role": "Data Scientist Co-op",
       "company": "MORSE Corp",
-      "description": "Developed a time series bootstrap model to estimate uncertainty in temporal data, improving predictive insights."
+      "description": "Developed a time series bootstrap model to estimate uncertainty in temporal data, improving predictive insights. Built a metadata-aware dataset split optimizer, reducing preprocessing time by 30%."
     }
   ],
 
@@ -67,11 +67,11 @@
     },
     {
       "category": "Data Engineering",
-      "skills": ["SQL / PostgreSQL", "Apache Spark", "Airflow", "dbt", "Kafka", "BigQuery", "Snowflake"]
+      "skills": ["SQL / PostgreSQL", "Apache Spark", "Airflow", "BigQuery"]
     },
     {
       "category": "Tools & Infrastructure",
-      "skills": ["Python", "R", "Git / GitHub", "Docker", "Kubernetes", "AWS / GCP", "MLflow", "Tableau / Plotly", "Jupyter"]
+      "skills": ["Python", "R", "Git / GitHub", "Docker", "AWS / GCP", "Tableau / Plotly", "Jupyter"]
     }
   ],
 
@@ -116,8 +116,8 @@
   },
 
   "metrics": [
-    { "value": "7", "label": "Models in Production" },
-    { "value": "2.4M", "label": "Daily Predictions" },
-    { "value": "14", "label": "Papers Read (2026)" }
+    { "value": "5", "label": "Models in Production" },
+    { "value": "50K", "label": "Daily Predictions" },
+    { "value": "7", "label": "Papers Read (2026)" }
   ]
 }
