@@ -2,46 +2,46 @@
   "meta": {
     "name": "Jason Zhang",
     "initials": "JZ",
-    "title": "Data Scientist & Analyst",
-    "taglineBefore": "Turning",
-    "taglineHighlight1": "chaotic data",
-    "taglineMiddle": "into",
-    "taglineHighlight2": "elegant narratives",
-    "cvPath": "/assets/Jason_Zhang_CV.pdf",
-    "footer": "Built with Tailwind CSS, Alpine.js & Lucide Icons. Hosted on GitHub Pages."
+    "title": "Data Science · AI Engineering",
+    "taglineBefore": "Building",
+    "taglineHighlight1": "predictive models",
+    "taglineMiddle": "and the",
+    "taglineHighlight2": "AI agents that run on them",
+    "cvPath": "assets/Jason_Zhang_Resume.pdf",
+    "footer": "Built from one JSON file. Hosted on GitHub Pages."
   },
 
   "social": {
-    "linkedin": "https://linkedin.com/in/jasonjzhang1",
+    "linkedin": "https://www.linkedin.com/in/jasonjzhang1",
     "github": "https://github.com/jjz17",
     "email": "jasonjzhang17@gmail.com",
-    "scholar": "https://scholar.google.com/citations?user=XXXXXXX"
+    "scholar": ""
   },
 
   "experience": [
     {
-      "dates": "2025 — Present",
+      "dates": "Jun 2025 — Present",
       "role": "Data Scientist",
       "company": "Verizon",
-      "description": "Built and deployed a production Streamlit profitability platform combining predictive device-lifetime modeling with financial metrics to calculate lifetime revenue, cost, and profitability at the line and account levels. Developed agentic AI workflows using Claude and Gemini, including single- and multi-agent systems with tool use and MCP-based database integrations, to automate complex analytical workflows previously performed manually by Data Scientists. Built validation workflows comparing agent-generated analyses against human-produced results, with systems actively used by the team."
+      "description": "Build the models and the production AI agents behind Verizon consumer finance: acquisition and retention cost, margin and churn. Shipped the team's first production code agent and automated a monthly leadership deck, read up to VP level, with an agent on live BigQuery data. Own normalization for a risk-adjusted profitability score across ~32M accounts, migrated the core margin pipeline (~3B line-months) from Teradata to BigQuery, and coached 4 teammates in building and deploying agents."
     },
     {
-      "dates": "2024 — 2025",
+      "dates": "Jul 2024 — May 2025",
       "role": "Data Scientist",
-      "company": "USDOT Volpe Center",
-      "description": "Built a Retrieval-Augmented Generation (RAG) system for technical documentation retrieval, improving retrieval efficiency by approximately 30% and reducing manual search effort by more than 200 hours annually. Optimized a LightGBM model to predict offshore equipment failures and safety incidents, improving risk assessment accuracy by 40%."
+      "company": "U.S. DOT Volpe Center",
+      "description": "Optimized a LightGBM model for offshore equipment failures (5% base rate) that inspectors used to prioritize sites, and delivered a hybrid-search RAG pilot over technical manuals that cut deep-search time 75% for pilot users."
     },
     {
-      "dates": "2023 — 2024",
+      "dates": "Jul 2023 — Jan 2024",
       "role": "Software Engineer Co-op",
       "company": "Wolters Kluwer",
-      "description": "Developed RESTful Spring Boot microservice for translation of medical content in UpToDate application using Google Cloud Translation, enabling processing of 100K+ medical documents daily. Re-implemented image retrieval backend using Elasticsearch, S3, and JAX-RS, reducing load time by 20%."
+      "description": "Developed a Spring Boot microservice processing 100K+ medical documents daily and re-implemented its image-retrieval backend (Elasticsearch, S3), cutting image load time 20%."
     },
     {
-      "dates": "2022 — 2023",
+      "dates": "Jul 2022 — Jan 2023",
       "role": "Data Scientist Co-op",
       "company": "MORSE Corp",
-      "description": "Developed a time series bootstrap model to estimate uncertainty in temporal data, improving predictive insights. Built a metadata-aware dataset split optimizer, reducing preprocessing time by 30%."
+      "description": "Modeled uncertainty with a time-series bootstrap and tuned PySpark ETL pipelines, reducing data lag 15%; streamlined model development 40% with a custom analytics framework."
     }
   ],
 
@@ -50,74 +50,132 @@
       "degree": "M.S. Bioinformatics",
       "institution": "Northeastern University",
       "year": "2026",
-      "detail": "Focus in Cloud Computing & Biotech Industry"
+      "detail": "Completed while working full time."
     },
     {
-      "degree": "B.S. Data Science & Mathematics",
+      "degree": "B.S. Data Science and Mathematics",
       "institution": "Northeastern University",
       "year": "2024",
-      "detail": "Machine Learning Specialization · Summa Cum Laude"
+      "detail": ""
+    }
+  ],
+
+  "projects": [
+    {
+      "icon": "bot",
+      "title": "Account Profitability Agent",
+      "impact": "~10× fewer tokens · answers in <30 s (was up to 21 min)",
+      "description": "Production LangGraph agent that explains any account's risk-adjusted profitability score and profit history. Deterministic tools compute every number and guarded BigQuery enforces scan budgets. Deployed via GitLab CI to Docker Swarm with an MCP route, checkpointed memory and per-question cost telemetry.",
+      "tools": ["LangGraph", "Claude", "BigQuery", "MCP", "Docker"],
+      "github": ""
+    },
+    {
+      "icon": "chart-column",
+      "title": "Profitability Score Normalization",
+      "impact": "819K silently dropped accounts recovered",
+      "description": "Owned normalization for a risk-adjusted profitability score across ~32M accounts, now being introduced to other Verizon teams. Replaced outlier-driven z-scores with percentile ranking, and found and fixed a join that silently dropped 819K accounts.",
+      "tools": ["BigQuery SQL", "Python", "Statistics"],
+      "github": ""
+    },
+    {
+      "icon": "flask-conical",
+      "title": "Agent Evaluation Harnesses",
+      "impact": "pass^k ship gate with Beta-binomial intervals",
+      "description": "Eval suites for two production agents (28 and 13 cases) built from mocked tools, code graders, human review, Claude subagents and an LLM judge. Any number that can't be traced to a script's output fails the run.",
+      "tools": ["Python", "Claude Code", "LLM-as-Judge", "Statistics"],
+      "github": ""
+    },
+    {
+      "icon": "hourglass",
+      "title": "Device-Age Forecast Reconciliation",
+      "impact": "Add-a-Line gap cut from 4.2 to <0.1 months",
+      "description": "Reconciled the smartphone device-age forecast behind customer lifetime value with the cohort method. Rebuilt it on that method's survival rules, keyed by risk score, and split out BYOD after a mix shift; every line type is now within 0.4 months.",
+      "tools": ["Survival Analysis", "BigQuery", "Claude Code"],
+      "github": ""
+    },
+    {
+      "icon": "presentation",
+      "title": "Leadership Deck Agent",
+      "impact": "~2-hour monthly build automated · read up to VP level",
+      "description": "Agent that rebuilds a monthly leadership deck from live BigQuery data, as a Google Sheet with charts linked into Slides. Certified scripts compute every figure, so the data never passes through the model and each number traces to its SQL. The first live build went out in December 2026.",
+      "tools": ["Claude", "BigQuery", "Python", "Google Slides"],
+      "github": ""
+    },
+    {
+      "icon": "user-minus",
+      "title": "Churn Model Training Data",
+      "impact": "20M records · 30 features for a production churn model",
+      "description": "Contributed to the training data for a production logistic-regression churn model that scores Add-a-Line and upgrade lines. Engineered candidate features and screened them with binomial GLMs, KS tests and binning.",
+      "tools": ["Python", "Teradata SQL", "statsmodels"],
+      "github": ""
     }
   ],
 
   "stack": [
     {
-      "category": "Modeling & ML",
-      "skills": ["Scikit-learn", "XGBoost / LightGBM", "PyTorch", "TensorFlow / Keras", "Hugging Face", "LangChain", "spaCy / NLTK", "Statsmodels"]
+      "category": "Languages & Data",
+      "skills": ["Python", "SQL", "PySpark", "pandas", "R", "Java"]
     },
     {
-      "category": "Data Engineering",
-      "skills": ["SQL / PostgreSQL", "Apache Spark", "Airflow", "BigQuery"]
+      "category": "Machine Learning & Statistics",
+      "skills": ["GLMs / Logistic Regression", "LightGBM", "XGBoost", "Survival Analysis", "Classification", "Clustering", "Model Validation (KS, AUC)", "Drift Monitoring (PSI)"]
     },
     {
-      "category": "Tools & Infrastructure",
-      "skills": ["Python", "R", "Git / GitHub", "Docker", "AWS / GCP", "Tableau / Plotly", "Jupyter"]
+      "category": "AI & Agents",
+      "skills": ["LangGraph", "LangChain", "LangSmith", "MCP", "Claude", "Claude Code", "RAG (Hybrid Search)", "LLM-as-Judge Evals"]
+    },
+    {
+      "category": "Cloud & Deployment",
+      "skills": ["GCP", "BigQuery", "Teradata", "Docker Swarm", "GitLab CI/CD", "Streamlit", "AWS (S3)"]
     }
   ],
+
+  "publications": [],
 
   "methodology": [
     {
       "step": "Frame",
       "icon": "target",
       "label": "Problem Framing",
-      "detail": "Translate business questions into measurable hypotheses and success metrics before touching any data."
+      "detail": "Start from the decision the work should change, then pick the most deterministic method that answers it: a SQL template before an agent, and an explainable GLM when a score has to be defended."
     },
     {
-      "step": "Explore",
-      "icon": "search",
-      "label": "Data Exploration",
-      "detail": "Profile, clean, and understand the data landscape - distributions, missingness, and biases."
+      "step": "Reconcile",
+      "icon": "git-compare",
+      "label": "Data Validation",
+      "detail": "Check numbers against an independent source before building on them: pipelines audited against the legacy system, forecasts reconciled with the cohort method, joins checked for rows they silently drop."
     },
     {
       "step": "Model",
-      "icon": "cpu",
-      "label": "Modeling & Experimentation",
-      "detail": "Iterate fast with baselines first. Use experiment tracking (MLflow) and rigorous cross-validation."
+      "icon": "sigma",
+      "label": "Modeling",
+      "detail": "Choose methods that hold up at production scale and can be explained: percentile ranks over outlier-driven z-scores, survival curves for device lifetimes, gradient boosting where raw lift matters most."
     },
     {
-      "step": "Deploy",
-      "icon": "rocket",
-      "label": "Productionisation",
-      "detail": "Containerise, CI/CD, and deploy behind feature flags. Every model ships with a rollback plan."
+      "step": "Build",
+      "icon": "shield-check",
+      "label": "Agents with Guardrails",
+      "detail": "Agents explain; deterministic tools compute. Every number traces to its SQL, and scan budgets, scoped service-account identities and write policies are enforced in code, not prompts."
     },
     {
-      "step": "Monitor",
+      "step": "Evaluate",
       "icon": "activity",
-      "label": "Monitoring & Feedback",
-      "detail": "Track data drift, model degradation, and business KPIs. Close the loop with automated retraining triggers."
+      "label": "Evals & Monitoring",
+      "detail": "Hold agents to the same bar as models: eval suites with code graders and an LLM judge, pass^k ship gates, and drift tracking with PSI, AUC and calibration after launch."
     }
   ],
 
   "reading": {
-    "title": "Designing Machine Learning Systems",
-    "author": "Chip Huyen",
-    "publisher": "O'Reilly, 2022",
-    "progress": 65
+    "title": "",
+    "author": "",
+    "publisher": "",
+    "progress": 0
   },
 
-  "metrics": [
-    { "value": "5", "label": "Models in Production" },
-    { "value": "50K", "label": "Daily Predictions" },
-    { "value": "7", "label": "Papers Read (2026)" }
-  ]
+  "metrics": [],
+
+  "githubActivity": {
+    "description": "",
+    "weeks": []
+  }
 }
