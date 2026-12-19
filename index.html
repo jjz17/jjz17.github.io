@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" x-data="portfolio()" :class="{ 'dark': darkMode }">
+<!-- Portfolio v2. Reads the same data/portfolio.json as v1; see "Two Versions" in MAINTAIN.md -->
+<html lang="en" x-data="portfolioV2()" class="scroll-smooth motion-reduce:scroll-auto">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,12 +8,12 @@
   <meta name="description" content="Portfolio of Jason Zhang, a data scientist building predictive models and the production AI agents that run on them." />
 
   <!-- ============================= -->
-  <!--  FONTS — Playfair Display + Inter  -->
+  <!--  FONTS — Geist + Geist Mono   -->
   <!-- ============================= -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   />
 
@@ -22,19 +23,24 @@
   <!-- Versions are pinned so a library release can't change the site; see MAINTAIN.md before upgrading -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
+    // Colors read the RGB channels defined in the <style> block, so one set of tokens
+    // drives both themes and Tailwind's opacity modifiers (bg-accent/20) still work
     tailwind.config = {
-      darkMode: 'class',
+      // hover: styles apply only on devices that can hover, so a tap on a phone doesn't leave them stuck on
+      future: { hoverOnlyWhenSupported: true },
       theme: {
         extend: {
           fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            sans: ['Geist', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
           },
           colors: {
-            surface: { light: '#fafaf9', dark: '#0f0f0f' },
-            ink:     { light: '#1c1917', dark: '#e7e5e4'  },
-            accent:       '#6366f1',
-            'accent-hover':'#818cf8',
+            paper:  'rgb(var(--paper) / <alpha-value>)',
+            ink:    'rgb(var(--ink) / <alpha-value>)',
+            muted:  'rgb(var(--muted) / <alpha-value>)',
+            faint:  'rgb(var(--faint) / <alpha-value>)',
+            rule:   'rgb(var(--rule) / <alpha-value>)',
+            accent: 'rgb(var(--accent) / <alpha-value>)',
           },
         },
       },
@@ -48,120 +54,128 @@
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.17.6/dist/cdn.min.js"></script>
 
   <!-- ============================= -->
-  <!--  LUCIDE ICONS (CDN)                                   -->
-  <!--  NOTE: Lucide 1.x has no brand icons, so the GitHub   -->
-  <!--  and LinkedIn icons below are inline SVGs             -->
-  <!-- ============================= -->
-  <script src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.min.js"></script>
-
-  <!-- ============================= -->
   <!--  CUSTOM STYLES                                        -->
   <!-- ============================= -->
   <style>
-    /* ---------- Base ---------- */
-    html { scroll-behavior: smooth; }
-    body { font-family: 'Inter', system-ui, sans-serif; }
-
-    /* ---------- Dot-Grid Background ---------- */
-    .dot-grid {
-      background-image: radial-gradient(circle, #d4d4d4 1px, transparent 1px);
-      background-size: 24px 24px;
+    /* ---------- Theme tokens (RGB channels) ---------- */
+    /* The theme follows the visitor's system setting only; there's no toggle.
+       Pure CSS, so dark-mode visitors never see a light flash before Alpine boots. */
+    :root {
+      --paper: 247 248 250;   /* #F7F8FA */
+      --ink: 20 24 32;        /* #141820 */
+      --muted: 90 98 112;     /* #5A6270 */
+      --faint: 104 112 128;   /* #687080 */
+      --rule: 217 222 229;    /* #D9DEE5 */
+      --accent: 46 90 136;    /* #2E5A88 slate blue */
+      --mark-alpha: 0.2;
+      --ease-draw: cubic-bezier(0.25, 0.7, 0.2, 1);
     }
-    .dark .dot-grid {
-      background-image: radial-gradient(circle, #2a2a2a 1px, transparent 1px);
-    }
-
-    /* ---------- Glassmorphism Navbar ---------- */
-    .glass-nav {
-      backdrop-filter: blur(14px) saturate(160%);
-      -webkit-backdrop-filter: blur(14px) saturate(160%);
-    }
-
-    /* ---------- Timeline vertical line ---------- */
-    .timeline-line {
-      position: absolute; left: 7px; top: 0; bottom: 0; width: 2px;
-      background: linear-gradient(to bottom, #6366f1, transparent);
-    }
-
-    /* ---------- Micro-interaction: hover lift ---------- */
-    .hover-lift {
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-    }
-    .hover-lift:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 12px 28px -6px rgba(0,0,0,0.12);
-    }
-    .dark .hover-lift:hover {
-      box-shadow: 0 12px 28px -6px rgba(255,255,255,0.06);
-    }
-
-    /* ---------- Badge ---------- */
-    /* Plain CSS, not @apply: the Tailwind CDN ignores @apply in a regular <style> block.
-       Equivalent to text-xs font-medium px-2.5 py-0.5 rounded-full. */
-    .badge {
-      font-size: 0.75rem; line-height: 1rem; font-weight: 500;
-      padding: 0.125rem 0.625rem; border-radius: 9999px;
-    }
-
-    /* ---------- Section fade-in on scroll ---------- */
-    .fade-section {
-      opacity: 0; transform: translateY(20px);
-      transition: opacity 0.6s ease, transform 0.6s ease;
-    }
-    .fade-section.visible { opacity: 1; transform: translateY(0); }
-
-    /* ---------- Methodology pipeline connector ---------- */
-    .pipeline-connector { position: relative; }
-    .pipeline-connector::after {
-      content: ''; position: absolute;
-      top: 50%; right: -1.25rem;
-      width: 1.25rem; height: 2px;
-      background: #6366f1; opacity: 0.4;
-    }
-    .pipeline-connector:last-child::after { display: none; }
-    @media (max-width: 639px) {
-      .pipeline-connector::after {
-        top: auto; bottom: -1.25rem; right: 50%;
-        width: 2px; height: 1.25rem;
-        transform: translateX(50%);
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --paper: 17 20 25;      /* #111419 */
+        --ink: 227 231 238;     /* #E3E7EE */
+        --muted: 156 164 176;   /* #9CA4B0 */
+        --faint: 126 134 147;   /* #7E8693 */
+        --rule: 38 44 53;       /* #262C35 */
+        --accent: 141 181 226;  /* #8DB5E2 */
+        --mark-alpha: 0.26;
+        color-scheme: dark;
       }
     }
 
-    /* ---------- GitHub heatmap cells ---------- */
-    .heatmap-cell { transition: transform 0.15s ease; }
-    .heatmap-cell:hover { transform: scale(1.8); z-index: 10; }
+    /* ---------- Keyboard focus ---------- */
+    :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; border-radius: 2px; }
 
-    /* ---------- Publication type indicator ---------- */
-    .pub-line {
-      position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-      border-radius: 2px;
+    /* ---------- Tagline highlighter: draws once when the content appears ---------- */
+    .hl {
+      padding-inline: 1px;
+      color: rgb(var(--ink));
+      background-color: transparent;
+      background-image: linear-gradient(rgb(var(--accent) / var(--mark-alpha)), rgb(var(--accent) / var(--mark-alpha)));
+      background-repeat: no-repeat;
+      background-position: 0 88%;
+      background-size: 100% 0.5em;
+    }
+    /* hlTiming() sets each stroke's duration and delay: one pen speed, second stroke after the first.
+       An even ease keeps the speed steady where a phrase wraps onto a second line. */
+    .hl-draw { animation: hl-draw 0.7s cubic-bezier(0.45, 0.05, 0.55, 0.95) 0.3s both; }
+    @keyframes hl-draw { from { background-size: 0% 0.5em; } }
+
+    /* ---------- Section label mark after a jump to #section ---------- */
+    /* Draws in, holds, then leaves to the right. The delay lets the smooth scroll arrive first. */
+    .label-mark {
+      background-image: linear-gradient(rgb(var(--accent) / var(--mark-alpha)), rgb(var(--accent) / var(--mark-alpha)));
+      background-repeat: no-repeat;
+      background-position: 0 90%;
+      background-size: 0% 0.7em;
+    }
+    section:target .label-mark { animation: label-mark 1.9s var(--ease-draw) 0.45s both; }
+    @keyframes label-mark {
+      0%    { background-size: 0% 0.7em;   background-position: 0 90%; }
+      25%   { background-size: 100% 0.7em; background-position: 0 90%; }
+      75%   { background-size: 100% 0.7em; background-position: 0 90%; }
+      75.1% { background-size: 100% 0.7em; background-position: 100% 90%; }
+      100%  { background-size: 0% 0.7em;   background-position: 100% 90%; }
     }
 
-    /* ---------- Loading skeleton pulse ---------- */
-    @keyframes pulse { 0%,100%{opacity:.4} 50%{opacity:1} }
-    .skeleton-pulse { animation: pulse 1.5s ease-in-out infinite; }
+    /* ---------- Links: drawn underline ---------- */
+    /* A quiet base underline plus an accent stroke that draws in from the left on hover and
+       leaves to the right. Position only changes while the stroke is full width, so it never jumps.
+       .link-bare drops the base underline (navigation). */
+    .link {
+      --link-base: rgb(var(--ink) / 0.3);
+      padding-bottom: 2px;
+      line-height: 1.3;
+      text-decoration: none;
+      background-image: linear-gradient(rgb(var(--accent)), rgb(var(--accent))), linear-gradient(var(--link-base), var(--link-base));
+      background-repeat: no-repeat;
+      background-position: 100% 100%, 0 100%;
+      background-size: 0% 1px, 100% 1px;
+      transition: background-size 350ms var(--ease-draw), color 150ms;
+      cursor: pointer;
+    }
+    .link-bare { --link-base: transparent; }
+    .link:focus-visible { background-position: 0 100%, 0 100%; background-size: 100% 1px, 100% 1px; }
+    /* Hover only on devices that can hover; on touch screens a tapped link would keep its stroke */
+    @media (hover: hover) {
+      .link:hover { background-position: 0 100%, 0 100%; background-size: 100% 1px, 100% 1px; }
+    }
+
+    /* ---------- Experience timeline: one sweep the first time it scrolls into view ---------- */
+    /* Delay and duration come from each span's dates (segStyle), so the sweep moves at a constant speed */
+    .tl-sweep { animation-name: tl-grow; animation-timing-function: linear; animation-fill-mode: backwards; }
+    @keyframes tl-grow { from { transform: scaleX(0); } }
+
+    /* ---------- Copy button check mark ---------- */
+    .chk { display: none; width: 11px; height: 11px; margin-right: 5px; overflow: visible; }
+    .chk path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+    .is-done .chk { display: inline-block; }
+    .is-done .chk path { animation: chk-draw 320ms var(--ease-draw) both; }
+    @keyframes chk-draw { from { stroke-dashoffset: 1; } }
+
+    /* ---------- Reduced motion: every draw shows its end state ---------- */
+    @media (prefers-reduced-motion: reduce) {
+      .hl-draw,
+      .tl-sweep,
+      .is-done .chk path { animation: none; }
+      /* Keep the landing cue without the motion: the label stays marked while it's the target */
+      section:target .label-mark { animation: none; background-size: 100% 0.7em; }
+      .link { transition: none; }
+    }
   </style>
 </head>
 
 <!-- ================================================================ -->
 <!--  BODY                                                            -->
 <!-- ================================================================ -->
-<body
-  class="dot-grid min-h-screen
-         bg-surface-light text-ink-light
-         dark:bg-surface-dark dark:text-ink-dark
-         transition-colors duration-300"
->
+<body class="min-h-screen bg-paper font-sans text-ink antialiased selection:bg-accent/25">
 
   <!-- ============================================================== -->
   <!--  LOADING STATE — shown while JSON is being fetched              -->
   <!-- ============================================================== -->
   <template x-if="!loaded && !loadError">
-    <div class="flex items-center justify-center min-h-screen">
-      <div class="text-center">
-        <div class="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <p class="text-sm text-neutral-400 skeleton-pulse">Loading portfolio…</p>
-      </div>
+    <div class="flex min-h-screen items-center justify-center px-5">
+      <p class="font-mono text-xs text-faint motion-safe:animate-pulse">Loading portfolio…</p>
     </div>
   </template>
 
@@ -169,19 +183,19 @@
   <!--  ERROR STATE — shown if data/portfolio.json can't be loaded     -->
   <!-- ============================================================== -->
   <template x-if="loadError">
-    <div class="flex items-center justify-center min-h-screen px-6">
-      <div class="text-center max-w-md">
-        <p class="font-serif text-2xl font-semibold mb-4">Couldn't load portfolio data</p>
+    <div class="flex min-h-screen items-center justify-center px-5">
+      <div class="max-w-md">
+        <p class="text-xl font-semibold tracking-[-0.01em]">Couldn't load portfolio data</p>
         <template x-if="loadError === 'file'">
-          <div class="text-sm text-neutral-500 dark:text-neutral-400 space-y-3">
-            <p>Browsers block this page from reading <code>data/portfolio.json</code> when it's opened as a file. Serve the folder instead:</p>
-            <code class="block px-4 py-2 rounded-lg bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">python -m http.server 8000</code>
-            <p>Then open <span class="text-accent">http://localhost:8000</span>.</p>
+          <div class="mt-3 flex flex-col gap-3 text-sm text-muted">
+            <p>Browsers block this page from reading <code class="font-mono text-ink">data/portfolio.json</code> when it's opened as a file. Serve the folder instead:</p>
+            <code class="block rounded-md border border-rule px-4 py-2 font-mono text-ink">python -m http.server 8000</code>
+            <p>Then open <span class="font-mono text-accent" x-text="localUrl()"></span>.</p>
           </div>
         </template>
         <template x-if="loadError === 'data'">
-          <p class="text-sm text-neutral-500 dark:text-neutral-400">
-            <code>data/portfolio.json</code> is missing or isn't valid JSON. The browser console has the details.
+          <p class="mt-3 text-sm text-muted">
+            <code class="font-mono text-ink">data/portfolio.json</code> is missing or isn't valid JSON. The browser console has the details.
           </p>
         </template>
       </div>
@@ -190,458 +204,337 @@
 
   <!-- ============================================================== -->
   <!--  MAIN CONTENT — rendered once JSON is loaded                    -->
+  <!--  Every section is a label column plus a content column (sm+),   -->
+  <!--  stacked on phones                                               -->
   <!-- ============================================================== -->
   <template x-if="loaded">
     <div>
 
       <!-- ========================================================== -->
-      <!--  NAVBAR — Sticky + Glassmorphism                            -->
+      <!--  NAVBAR — sticky; a hairline appears once the page scrolls  -->
+      <!--  Phones show the initials so the bar stays one row. The     -->
+      <!--  after: classes widen each link's tap area without moving   -->
+      <!--  its underline. Sections use scroll-mt-20 to land below it. -->
       <!-- ========================================================== -->
-      <nav class="glass-nav fixed top-0 inset-x-0 z-50
-                  bg-white/70 dark:bg-neutral-900/70
-                  border-b border-neutral-200 dark:border-neutral-800">
-        <div class="max-w-5xl mx-auto flex items-center justify-between px-6 py-3">
-          <a href="#hero" class="font-serif text-lg font-semibold tracking-tight">
-            <span x-text="d.meta.initials"></span><span class="text-accent">.</span>
+      <header class="sticky top-0 z-40 border-b bg-paper transition-colors duration-150 motion-reduce:transition-none"
+              :class="scrolled ? 'border-rule' : 'border-transparent'"
+              x-init="scrolled = window.scrollY > 4"
+              @scroll.window.passive="scrolled = window.scrollY > 4">
+        <div class="mx-auto flex max-w-[52rem] items-baseline justify-between gap-x-5 px-5 py-4 text-sm sm:px-8">
+          <a href="#intro" class="relative shrink-0 font-semibold tracking-[-0.01em] after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-['']" :aria-label="d.meta.name">
+            <span class="sm:hidden" x-text="d.meta.initials"></span>
+            <span class="hidden sm:inline" x-text="d.meta.name"></span>
           </a>
-
-          <div class="hidden sm:flex items-center gap-6 text-sm font-medium">
-            <a href="#experience"   class="hover:text-accent transition-colors">Experience</a>
-            <a href="#education"    class="hover:text-accent transition-colors">Education</a>
-            <a href="#projects"     class="hover:text-accent transition-colors">Projects</a>
-            <a href="#publications" x-show="d.publications && d.publications.length" class="hover:text-accent transition-colors">Research</a>
-            <a href="#methodology"  class="hover:text-accent transition-colors">Process</a>
-            <a href="#stack"        class="hover:text-accent transition-colors">Stack</a>
-            <a href="#contact"      class="hover:text-accent transition-colors">Contact</a>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <!-- Mobile hamburger -->
-            <button @click="mobileNav = !mobileNav"
-                    class="sm:hidden p-2 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors"
-                    aria-label="Menu" :aria-expanded="mobileNav">
-              <i data-lucide="menu" class="w-5 h-5"></i>
-            </button>
-
-            <!-- Dark Mode Toggle -->
-            <button @click="darkMode = !darkMode"
-                    class="p-2 rounded-full hover:bg-neutral-200 dark:hover:bg-neutral-800 transition-colors"
-                    aria-label="Toggle dark mode">
-              <!-- Both icons exist at load (x-show, not x-if) because Lucide only converts icons once -->
-              <span x-show="darkMode"><i data-lucide="sun"  class="w-5 h-5"></i></span>
-              <span x-show="!darkMode"><i data-lucide="moon" class="w-5 h-5"></i></span>
-            </button>
-          </div>
+          <nav class="flex flex-wrap items-baseline justify-end gap-x-3.5 gap-y-1 text-muted sm:gap-x-[18px]" aria-label="Sections">
+            <a href="#work"       class="link link-bare relative hover:text-ink after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-['']">Work</a>
+            <a href="#experience" class="link link-bare relative hover:text-ink after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-['']">Experience</a>
+            <a href="#research"   class="link link-bare relative hover:text-ink after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-['']" x-show="d.publications && d.publications.length">Research</a>
+            <a href="#approach"   class="link link-bare relative hover:text-ink after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-['']">Approach</a>
+            <a href="#contact"    class="link link-bare relative hover:text-ink after:absolute after:-inset-x-1.5 after:-inset-y-2.5 after:content-['']">Contact</a>
+          </nav>
         </div>
+      </header>
 
-        <!-- Mobile nav dropdown -->
-        <div x-show="mobileNav" x-transition @click.away="mobileNav = false"
-             class="sm:hidden px-6 pb-4 flex flex-col gap-3 text-sm font-medium">
-          <a href="#experience"   @click="mobileNav=false" class="hover:text-accent transition-colors">Experience</a>
-          <a href="#education"    @click="mobileNav=false" class="hover:text-accent transition-colors">Education</a>
-          <a href="#projects"     @click="mobileNav=false" class="hover:text-accent transition-colors">Projects</a>
-          <a href="#publications" x-show="d.publications && d.publications.length" @click="mobileNav=false" class="hover:text-accent transition-colors">Research</a>
-          <a href="#methodology"  @click="mobileNav=false" class="hover:text-accent transition-colors">Process</a>
-          <a href="#stack"        @click="mobileNav=false" class="hover:text-accent transition-colors">Stack</a>
-          <a href="#contact"      @click="mobileNav=false" class="hover:text-accent transition-colors">Contact</a>
-        </div>
-      </nav>
+      <!-- Page column: everything below the navbar -->
+      <div class="mx-auto max-w-[52rem] px-5 pb-16 pt-10 sm:px-8">
 
+      <main class="flex flex-col gap-[4.5rem]">
 
-      <!-- ========================================================== -->
-      <!--  HERO SECTION                                               -->
-      <!-- ========================================================== -->
-      <section id="hero" class="pt-32 pb-20 px-6">
-        <div class="max-w-3xl mx-auto text-center fade-section">
-          <p class="text-sm tracking-widest uppercase text-accent mb-4" x-text="d.meta.title"></p>
-          <h1 class="font-serif text-5xl sm:text-6xl font-bold leading-tight mb-6" x-text="d.meta.name"></h1>
-          <p class="text-xl sm:text-2xl font-light text-neutral-600 dark:text-neutral-400 max-w-xl mx-auto mb-10">
-            <span x-text="d.meta.taglineBefore"></span>
-            <em class="font-serif italic" x-text="' ' + d.meta.taglineHighlight1 + ' '"></em>
-            <span x-text="d.meta.taglineMiddle"></span>
-            <em class="font-serif italic" x-text="' ' + d.meta.taglineHighlight2"></em>.
-          </p>
+        <!-- ========================================================== -->
+        <!--  INTRO                                                      -->
+        <!-- ========================================================== -->
+        <section id="intro" class="grid scroll-mt-20 gap-y-2.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+          <p class="font-mono text-[11px] uppercase leading-normal tracking-[0.08em] text-muted sm:pt-[5px]" x-text="d.meta.title"></p>
+          <div>
+            <h1 class="text-balance text-[clamp(2.5rem,8vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.035em]" x-text="d.meta.name"></h1>
+            <!-- Two lines, one highlight each. The break falls between the tagline's two halves,
+                 so neither stroke starts at the end of a line. -->
+            <p class="mt-4 max-w-[36ch] text-[1.25rem] leading-[1.4] tracking-[-0.01em] text-muted sm:text-[1.4375rem]">
+              <span class="block text-balance">
+                <span x-text="d.meta.taglineBefore"></span>
+                <mark class="hl hl-draw" :style="hlTiming(0)" x-text="d.meta.taglineHighlight1"></mark>
+              </span>
+              <span class="block text-balance">
+                <span x-text="d.meta.taglineMiddle"></span>
+                <mark class="hl hl-draw" :style="hlTiming(1)" x-text="d.meta.taglineHighlight2"></mark>.
+              </span>
+            </p>
 
-          <!-- Social links -->
-          <div class="flex items-center justify-center gap-5">
-            <a :href="d.social.linkedin" target="_blank" rel="noopener noreferrer"
-               class="hover-lift p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700"
-               aria-label="LinkedIn">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
-            </a>
-            <a :href="d.social.github" target="_blank" rel="noopener noreferrer"
-               class="hover-lift p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700"
-               aria-label="GitHub">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-            </a>
-            <a :href="'mailto:' + d.social.email"
-               class="hover-lift p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700"
-               aria-label="Email">
-              <i data-lucide="mail" class="w-5 h-5"></i>
-            </a>
-            <a :href="d.social.scholar" x-show="d.social.scholar" target="_blank" rel="noopener noreferrer"
-               class="hover-lift p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700"
-               aria-label="Google Scholar">
-              <i data-lucide="book-marked" class="w-5 h-5"></i>
-            </a>
+            <!-- Metrics: one mono line, shown only when metrics[] has entries -->
+            <p class="mt-4 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[13px] text-muted" x-show="d.metrics && d.metrics.length">
+              <template x-for="(metric, i) in (d.metrics || [])" :key="i">
+                <span><span class="text-faint" x-show="i > 0">· </span><span class="text-ink" x-text="metric.value"></span> <span x-text="metric.label"></span></span>
+              </template>
+            </p>
+
+            <p class="mt-6 flex flex-wrap gap-x-[22px] gap-y-1.5 text-[15px]">
+              <a class="link group" :href="d.social.linkedin" x-show="d.social.linkedin" target="_blank" rel="noopener noreferrer">LinkedIn<span class="ml-0.5 inline-block font-mono text-[0.85em] text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-[2px] motion-safe:group-hover:translate-x-[2px]" aria-hidden="true">↗</span></a>
+              <a class="link group" :href="d.social.github" x-show="d.social.github" target="_blank" rel="noopener noreferrer">GitHub<span class="ml-0.5 inline-block font-mono text-[0.85em] text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-[2px] motion-safe:group-hover:translate-x-[2px]" aria-hidden="true">↗</span></a>
+              <a class="link group" :href="d.social.scholar" x-show="d.social.scholar" target="_blank" rel="noopener noreferrer">Google Scholar<span class="ml-0.5 inline-block font-mono text-[0.85em] text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-[2px] motion-safe:group-hover:translate-x-[2px]" aria-hidden="true">↗</span></a>
+              <a class="link" href="#contact">Email</a>
+              <a class="link group" :href="d.meta.cvPath" x-show="d.meta.cvPath" download>Résumé (PDF)<span class="ml-0.5 inline-block font-mono text-[0.85em] text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:translate-y-[2px]" aria-hidden="true">↓</span></a>
+            </p>
           </div>
-        </div>
-      </section>
+        </section>
 
 
-      <!-- ========================================================== -->
-      <!--  EXPERIENCE TIMELINE (JSON-driven)                          -->
-      <!-- ========================================================== -->
-      <section id="experience" class="py-20 px-6">
-        <div class="max-w-3xl mx-auto fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-12">Experience</h2>
-          <div class="relative">
-            <div class="timeline-line"></div>
-            <template x-for="(job, i) in d.experience" :key="i">
-              <div class="relative pl-10 pb-10">
-                <div class="absolute left-0 top-1 w-4 h-4 rounded-full bg-accent border-4 border-surface-light dark:border-surface-dark"></div>
-                <p class="text-xs tracking-widest uppercase text-accent mb-1" x-text="job.dates"></p>
-                <h3 class="font-serif text-xl font-semibold" x-text="job.role"></h3>
-                <p class="text-sm text-neutral-500 dark:text-neutral-400 mb-2" x-text="job.company"></p>
-                <p class="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400" x-text="job.description"></p>
-              </div>
-            </template>
-          </div>
-        </div>
-      </section>
-
-
-      <!-- ========================================================== -->
-      <!--  EDUCATION (JSON-driven)                                    -->
-      <!-- ========================================================== -->
-      <section id="education" class="py-20 px-6 bg-neutral-50 dark:bg-neutral-900/50">
-        <div class="max-w-3xl mx-auto fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-12">Education</h2>
-          <div class="space-y-8">
-            <template x-for="(edu, i) in d.education" :key="i">
-              <div class="flex items-start gap-4">
-                <div class="mt-1.5 flex-shrink-0">
-                  <i data-lucide="graduation-cap" class="w-5 h-5 text-accent"></i>
-                </div>
-                <div>
-                  <h3 class="font-serif text-lg font-semibold" x-text="edu.degree"></h3>
-                  <p class="text-sm text-neutral-500 dark:text-neutral-400" x-text="edu.institution + ' · ' + edu.year"></p>
-                  <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-1" x-show="edu.detail" x-html="edu.detail"></p>
-                </div>
-              </div>
-            </template>
-          </div>
-        </div>
-      </section>
-
-
-      <!-- ========================================================== -->
-      <!--  SELECTED PROJECTS (JSON-driven)                            -->
-      <!-- ========================================================== -->
-      <section id="projects" class="py-20 px-6">
-        <div class="max-w-5xl mx-auto fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-4">Selected Projects</h2>
-          <p class="text-neutral-500 dark:text-neutral-400 mb-12 max-w-xl">
-            Impact-driven work — each card highlights the <strong>business result</strong>, not just the tech.
-          </p>
-          <div class="grid gap-6 sm:grid-cols-2">
+        <!-- ========================================================== -->
+        <!--  WORK — projects as rows (JSON-driven)                      -->
+        <!-- ========================================================== -->
+        <section id="work" class="grid scroll-mt-20 gap-y-2.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+          <h2 class="font-mono text-[11px] uppercase leading-normal tracking-[0.08em] text-muted sm:pt-[5px]">
+            <span class="label-mark">Work</span>
+            <span class="mt-0.5 block text-[11.5px] normal-case tracking-normal text-faint" x-text="countLabel(d.projects.length, 'project')"></span>
+          </h2>
+          <div class="flex flex-col">
             <template x-for="(proj, i) in d.projects" :key="i">
-              <div class="hover-lift rounded-2xl p-6 bg-white dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 flex flex-col">
-                <div class="flex items-center gap-2 mb-3">
-                  <i :data-lucide="proj.icon" class="w-5 h-5 text-accent"></i>
-                  <h3 class="font-serif text-lg font-semibold" x-text="proj.title"></h3>
-                </div>
-                <p class="text-sm font-medium text-accent mb-2" x-text="proj.impact"></p>
-                <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed flex-grow" x-text="proj.description"></p>
-                <div class="flex flex-wrap gap-1.5 mt-4 mb-4">
-                  <template x-for="(tool, j) in proj.tools" :key="j">
-                    <span class="badge bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300" x-text="tool"></span>
+              <article class="flex flex-col gap-1.5 border-t border-rule py-5 first-of-type:border-t-0 first-of-type:pt-0">
+                <h3 class="text-balance text-[17px] font-semibold tracking-[-0.01em]" x-text="proj.title"></h3>
+                <p class="font-mono text-[13px] text-accent" x-show="proj.impact" x-text="proj.impact"></p>
+                <p class="max-w-[64ch] text-pretty text-[15px] leading-relaxed text-muted" x-html="fmt(proj.description)"></p>
+                <p class="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-xs text-faint">
+                  <span x-text="(proj.tools || []).join(', ')"></span>
+                  <a class="link group text-muted hover:text-ink" :href="proj.github" x-show="proj.github" target="_blank" rel="noopener noreferrer">Code<span class="ml-0.5 inline-block motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-[2px] motion-safe:group-hover:translate-x-[2px]" aria-hidden="true">↗</span></a>
+                </p>
+              </article>
+            </template>
+          </div>
+        </section>
+
+
+        <!-- ========================================================== -->
+        <!--  EXPERIENCE — to-scale timeline + roles (JSON-driven)       -->
+        <!--  The bar hides itself if any dates string can't be parsed   -->
+        <!-- ========================================================== -->
+        <section id="experience" class="flex scroll-mt-20 flex-col">
+          <div class="grid gap-y-2.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+            <h2 class="font-mono text-[11px] uppercase leading-normal tracking-[0.08em] text-muted sm:pt-[5px]">
+              <span class="label-mark">Experience</span>
+            </h2>
+            <template x-if="timeline">
+              <div class="pt-[7px]" aria-hidden="true" x-init="watchTimeline($el)">
+                <div class="relative h-2 rounded-sm bg-rule">
+                  <template x-for="(seg, i) in timeline.segs" :key="i">
+                    <span class="absolute inset-y-0 origin-left cursor-pointer rounded-sm transition-[opacity,background-color] duration-150"
+                          :class="segClass(seg, i)"
+                          :style="segStyle(seg)"
+                          @mouseenter="hoverJob = i"
+                          @mouseleave="hoverJob = null"></span>
                   </template>
                 </div>
-                <a :href="proj.github" x-show="proj.github" target="_blank" rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:text-accent-hover transition-colors mt-auto">
-                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg> View on GitHub
-                </a>
+                <div class="relative mt-1 h-4 font-mono text-[10.5px] leading-4 text-faint">
+                  <template x-for="tick in timeline.ticks" :key="tick.year">
+                    <span class="absolute top-0 border-l border-rule pl-[5px] tabular-nums" :style="'left:' + tick.left + '%'" x-text="tick.year"></span>
+                  </template>
+                </div>
               </div>
             </template>
           </div>
-        </div>
-      </section>
+          <ol class="mt-[30px] flex flex-col gap-[26px]">
+            <template x-for="(job, i) in d.experience" :key="i">
+              <li class="grid gap-y-1.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7"
+                  @mouseenter="hoverJob = i"
+                  @mouseleave="hoverJob = null">
+                <p class="font-mono text-[11.5px] tabular-nums transition-colors duration-150 sm:pt-[3px]"
+                   :class="hoverJob === i ? 'text-accent' : 'text-muted'"
+                   x-text="job.dates"></p>
+                <div>
+                  <h3 class="text-[16.5px] font-semibold tracking-[-0.01em]">
+                    <span x-text="job.role"></span>
+                    <span class="font-normal text-muted" x-text="'· ' + job.company"></span>
+                  </h3>
+                  <p class="mt-1.5 max-w-[64ch] text-pretty text-[15px] leading-relaxed text-muted" x-html="fmt(job.description)"></p>
+                </div>
+              </li>
+            </template>
+          </ol>
+        </section>
 
 
-      <!-- ========================================================== -->
-      <!--  PUBLICATIONS & TALKS (JSON-driven)                         -->
-      <!--  Optional: hidden when publications[] is empty or missing   -->
-      <!-- ========================================================== -->
-      <template x-if="d.publications && d.publications.length">
-      <section id="publications" class="py-20 px-6 bg-neutral-50 dark:bg-neutral-900/50">
-        <div class="max-w-3xl mx-auto fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-4">Publications & Talks</h2>
-          <p class="text-neutral-500 dark:text-neutral-400 mb-10 max-w-xl">
-            Peer-reviewed work and conference presentations — with a
-            <span class="text-accent font-medium">TL;DR</span> for each.
-          </p>
-
-          <div class="space-y-4">
+        <!-- ========================================================== -->
+        <!--  RESEARCH — publications & talks (JSON-driven)              -->
+        <!--  Optional: hidden when publications[] is empty or missing   -->
+        <!-- ========================================================== -->
+        <template x-if="d.publications && d.publications.length">
+        <section id="research" class="flex scroll-mt-20 flex-col">
+          <div class="grid gap-y-2.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+            <h2 class="font-mono text-[11px] uppercase leading-normal tracking-[0.08em] text-muted sm:pt-[5px]">
+              <span class="label-mark">Research</span>
+              <span class="mt-0.5 block text-[11.5px] normal-case tracking-normal text-faint" x-text="countLabel(d.publications.length, 'item')"></span>
+            </h2>
+          </div>
+          <ol class="mt-5 flex flex-col gap-6">
             <template x-for="(pub, i) in d.publications" :key="i">
-              <div class="hover-lift relative pl-5 rounded-xl p-5 bg-white dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700">
-                <!-- Color bar: indigo for papers, emerald for talks -->
-                <div class="pub-line"
-                     :class="pub.type === 'paper' ? 'bg-accent' : 'bg-emerald-500'"></div>
-                <div class="flex items-start justify-between gap-4">
-                  <div class="flex-grow">
-                    <div class="flex items-center gap-2 mb-1">
-                      <span class="badge"
-                            :class="pub.type === 'paper'
-                              ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
-                              : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'"
-                            x-text="pub.type === 'paper' ? '📄 Paper' : '🎤 Talk'">
-                      </span>
-                      <span class="text-xs text-neutral-400" x-text="pub.year"></span>
-                    </div>
-                    <h3 class="font-serif text-base font-semibold leading-snug mb-1" x-text="pub.title"></h3>
-                    <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-2" x-text="pub.venue"></p>
-                    <p class="text-sm text-neutral-600 dark:text-neutral-400 italic">
-                      <span class="text-accent font-medium not-italic">TL;DR:</span>
-                      <span x-text="' ' + pub.tldr"></span>
-                    </p>
-                  </div>
-                  <a :href="pub.link" target="_blank" rel="noopener noreferrer"
-                     class="flex-shrink-0 p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
-                     aria-label="View publication">
-                    <i data-lucide="external-link" class="w-4 h-4 text-accent"></i>
-                  </a>
+              <li class="grid gap-y-1.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+                <p class="font-mono text-[11.5px] tabular-nums text-muted sm:pt-[3px]" x-text="pub.year"></p>
+                <div>
+                  <h3 class="text-balance text-[16.5px] font-semibold tracking-[-0.01em]">
+                    <a class="link group" :href="pub.link" x-show="pub.link" target="_blank" rel="noopener noreferrer"><span x-text="pub.title"></span><span class="ml-0.5 inline-block font-mono text-[0.8em] font-normal text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-[2px] motion-safe:group-hover:translate-x-[2px]" aria-hidden="true">↗</span></a>
+                    <span x-show="!pub.link" x-text="pub.title"></span>
+                  </h3>
+                  <p class="mt-0.5 text-sm text-muted" x-text="(pub.type === 'talk' ? 'Talk' : 'Paper') + ' · ' + pub.venue"></p>
+                  <p class="mt-1.5 max-w-[64ch] text-pretty text-[15px] leading-relaxed text-muted" x-show="pub.tldr" x-html="fmt(pub.tldr)"></p>
                 </div>
-              </div>
+              </li>
             </template>
-          </div>
-
-          <!-- Google Scholar link -->
-          <div class="mt-8" x-show="d.social.scholar">
-            <a :href="d.social.scholar" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center gap-2 text-sm font-medium text-accent hover:text-accent-hover transition-colors">
-              <i data-lucide="book-marked" class="w-4 h-4"></i>
-              View full profile on Google Scholar →
-            </a>
-          </div>
-        </div>
-      </section>
-      </template>
+          </ol>
+        </section>
+        </template>
 
 
-      <!-- ========================================================== -->
-      <!--  METHODOLOGY / "HOW I WORK" PIPELINE (JSON-driven)          -->
-      <!-- ========================================================== -->
-      <section id="methodology" class="py-20 px-6">
-        <div class="max-w-4xl mx-auto fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-4">How I Work</h2>
-          <p class="text-neutral-500 dark:text-neutral-400 mb-12 max-w-xl">
-            A repeatable, opinionated process — from ambiguous questions to monitored production systems.
-          </p>
-
-          <!-- Pipeline steps: buttons so they work from the keyboard (spans inside, since a button can't hold divs or ps) -->
-          <div class="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-5 sm:gap-0 mb-10">
+        <!-- ========================================================== -->
+        <!--  APPROACH — methodology steps, all visible (JSON-driven)    -->
+        <!-- ========================================================== -->
+        <section id="approach" class="grid scroll-mt-20 gap-y-2.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+          <h2 class="font-mono text-[11px] uppercase leading-normal tracking-[0.08em] text-muted sm:pt-[5px]">
+            <span class="label-mark">Approach</span>
+            <span class="mt-0.5 block text-[11.5px] normal-case tracking-normal text-faint" x-text="countLabel(d.methodology.length, 'step') + ', in order'"></span>
+          </h2>
+          <ol class="flex flex-col gap-[18px]">
             <template x-for="(step, i) in d.methodology" :key="i">
-              <button type="button"
-                      class="pipeline-connector flex flex-col items-center text-center flex-1 cursor-pointer group"
-                      :aria-expanded="activeStep === i"
-                      @click="activeStep = (activeStep === i ? null : i)">
-                <span class="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 transition-all duration-300 border-2"
-                      :class="activeStep === i
-                        ? 'bg-accent text-white border-accent shadow-lg shadow-accent/30'
-                        : 'bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 group-hover:border-accent/50'">
-                  <i :data-lucide="step.icon" class="w-6 h-6"></i>
-                </span>
-                <span class="block text-xs font-semibold tracking-wider uppercase"
-                      :class="activeStep === i ? 'text-accent' : 'text-neutral-500 dark:text-neutral-400'"
-                      x-text="step.step"></span>
-                <span class="text-xs text-neutral-400 mt-0.5 hidden sm:block" x-text="step.label"></span>
-              </button>
+              <li>
+                <p class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <span class="w-3.5 font-mono text-xs tabular-nums text-accent" x-text="i + 1"></span>
+                  <strong class="font-semibold" x-text="step.step"></strong>
+                  <span class="font-mono text-[11.5px] text-faint" x-text="step.label"></span>
+                </p>
+                <p class="mt-1 max-w-[64ch] text-pretty pl-6 text-[15px] leading-relaxed text-muted" x-html="fmt(step.detail)"></p>
+              </li>
             </template>
-          </div>
-
-          <!-- Expanded detail panel -->
-          <div x-show="activeStep !== null"
-               x-transition:enter="transition ease-out duration-300"
-               x-transition:enter-start="opacity-0 -translate-y-2"
-               x-transition:enter-end="opacity-100 translate-y-0"
-               class="rounded-2xl p-6 bg-white dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 max-w-lg mx-auto">
-            <!-- One panel per step, all rendered at load so Lucide converts their icons; x-show picks the active one -->
-            <template x-for="(step, i) in d.methodology" :key="i">
-              <div x-show="activeStep === i">
-                <div class="flex items-center gap-3 mb-3">
-                  <div class="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
-                    <i :data-lucide="step.icon" class="w-5 h-5 text-accent"></i>
-                  </div>
-                  <h3 class="font-serif text-lg font-semibold" x-text="step.label"></h3>
-                </div>
-                <p class="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400" x-text="step.detail"></p>
-              </div>
-            </template>
-          </div>
-
-          <p x-show="activeStep === null" class="text-center text-sm text-neutral-400 mt-2">
-            Click a step above to learn more.
-          </p>
-        </div>
-      </section>
+          </ol>
+        </section>
 
 
-      <!-- ========================================================== -->
-      <!--  TECHNICAL STACK (JSON-driven)                              -->
-      <!-- ========================================================== -->
-      <section id="stack" class="py-20 px-6 bg-neutral-50 dark:bg-neutral-900/50">
-        <div class="max-w-3xl mx-auto fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-12">Technical Stack</h2>
-          <div class="space-y-8">
-            <template x-for="(cat, i) in d.stack" :key="i">
-              <div>
-                <h3 class="text-sm tracking-widest uppercase text-accent mb-3 font-semibold" x-text="cat.category"></h3>
-                <div class="flex flex-wrap gap-2">
-                  <template x-for="(skill, j) in cat.skills" :key="j">
-                    <span class="badge bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700" x-text="skill"></span>
-                  </template>
-                </div>
-              </div>
-            </template>
-          </div>
-        </div>
-      </section>
-
-
-      <!-- ========================================================== -->
-      <!--  CURRENTLY READING + LIVE METRICS (JSON-driven)             -->
-      <!--  Optional: hidden when reading.title is empty or missing    -->
-      <!-- ========================================================== -->
-      <template x-if="d.reading && d.reading.title">
-      <section id="reading" class="py-20 px-6">
-        <div class="max-w-3xl mx-auto fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-4">Currently Reading</h2>
-          <p class="text-sm text-neutral-500 dark:text-neutral-400 mb-8">
-            A live peek into what's on my desk — books, papers, and ideas shaping my thinking.
-          </p>
-
-          <!-- Book widget -->
-          <div class="hover-lift rounded-2xl p-6 bg-white dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 max-w-md">
-            <div class="flex items-start gap-4">
-              <div class="flex-shrink-0 mt-1">
-                <i data-lucide="book-open" class="w-8 h-8 text-accent"></i>
-              </div>
-              <div class="flex-grow">
-                <h3 class="font-serif text-base font-semibold leading-snug" x-text="d.reading.title"></h3>
-                <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5" x-text="d.reading.author + ' · ' + d.reading.publisher"></p>
-                <div class="mt-3 w-full bg-neutral-200 dark:bg-neutral-700 rounded-full h-1.5">
-                  <div class="bg-accent h-1.5 rounded-full transition-all duration-500"
-                       :style="'width:' + d.reading.progress + '%'"></div>
-                </div>
-                <p class="text-xs text-neutral-400 mt-1.5" x-text="d.reading.progress + '% complete'"></p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Live metrics -->
-          <div class="mt-6 flex flex-wrap gap-4">
-            <template x-for="(metric, i) in (d.metrics || [])" :key="i">
-              <div class="hover-lift rounded-xl p-4 bg-white dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-center min-w-[140px]">
-                <p class="text-2xl font-bold text-accent font-serif" x-text="metric.value"></p>
-                <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1" x-text="metric.label"></p>
-              </div>
-            </template>
-          </div>
-        </div>
-      </section>
-      </template>
-
-
-      <!-- ========================================================== -->
-      <!--  ACTIVITY HEATMAP (JSON-driven)                             -->
-      <!--  Optional: hidden when githubActivity.weeks is empty        -->
-      <!-- ========================================================== -->
-      <template x-if="d.githubActivity && d.githubActivity.weeks && d.githubActivity.weeks.length">
-      <section id="activity" class="py-20 px-6 bg-neutral-50 dark:bg-neutral-900/50">
-        <div class="max-w-3xl mx-auto fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-4">Activity</h2>
-          <p class="text-sm text-neutral-500 dark:text-neutral-400 mb-8" x-text="d.githubActivity.description"></p>
-
-          <!-- Heatmap grid -->
-          <div class="overflow-x-auto pb-2">
-            <div class="inline-flex gap-[3px]">
-              <template x-for="(week, wi) in d.githubActivity.weeks" :key="wi">
-                <div class="flex flex-col gap-[3px]">
-                  <template x-for="(level, di) in week" :key="di">
-                    <div class="heatmap-cell w-[13px] h-[13px] rounded-[3px] relative cursor-pointer"
-                         :class="heatmapColor(level)"
-                         :title="heatmapLabel(level)">
-                    </div>
-                  </template>
+        <!-- ========================================================== -->
+        <!--  TOOLKIT — skills + optional activity strip (JSON-driven)   -->
+        <!-- ========================================================== -->
+        <section id="toolkit" class="grid scroll-mt-20 gap-y-2.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+          <h2 class="font-mono text-[11px] uppercase leading-normal tracking-[0.08em] text-muted sm:pt-[5px]">
+            <span class="label-mark">Toolkit</span>
+          </h2>
+          <div class="flex min-w-0 flex-col gap-8">
+            <dl class="flex flex-col gap-3.5">
+              <template x-for="(cat, i) in d.stack" :key="i">
+                <div>
+                  <dt class="text-sm font-medium" x-text="cat.category"></dt>
+                  <dd class="mt-0.5 text-pretty text-[15px] text-muted" x-text="cat.skills.join(', ')"></dd>
                 </div>
               </template>
-            </div>
-          </div>
+            </dl>
 
-          <!-- Legend -->
-          <div class="flex items-center gap-2 mt-4 text-xs text-neutral-400">
-            <span>Less</span>
-            <div class="w-[13px] h-[13px] rounded-[3px] bg-neutral-200 dark:bg-neutral-800"></div>
-            <div class="w-[13px] h-[13px] rounded-[3px] bg-indigo-200 dark:bg-indigo-900/60"></div>
-            <div class="w-[13px] h-[13px] rounded-[3px] bg-indigo-300 dark:bg-indigo-700/60"></div>
-            <div class="w-[13px] h-[13px] rounded-[3px] bg-indigo-400 dark:bg-indigo-500/70"></div>
-            <div class="w-[13px] h-[13px] rounded-[3px] bg-accent dark:bg-indigo-400"></div>
-            <div class="w-[13px] h-[13px] rounded-[3px] bg-indigo-600 dark:bg-indigo-300"></div>
-            <span>More</span>
+            <!-- Activity strip. Optional: hidden when githubActivity.weeks is empty -->
+            <template x-if="d.githubActivity && d.githubActivity.weeks && d.githubActivity.weeks.length">
+              <div>
+                <div class="overflow-x-auto pb-1">
+                  <div class="inline-flex gap-[2px]">
+                    <template x-for="(week, wi) in d.githubActivity.weeks" :key="wi">
+                      <div class="flex flex-col gap-[2px]">
+                        <template x-for="(level, di) in week" :key="di">
+                          <span class="block h-2.5 w-2.5 rounded-[2px]" :class="heatClass(level)" :title="heatLabel(level)"></span>
+                        </template>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+                <p class="mt-2 font-mono text-[11.5px] text-faint" x-show="d.githubActivity.description" x-text="d.githubActivity.description"></p>
+              </div>
+            </template>
           </div>
-        </div>
-      </section>
-      </template>
+        </section>
 
+
+        <!-- ========================================================== -->
+        <!--  EDUCATION (JSON-driven)                                    -->
+        <!-- ========================================================== -->
+        <section id="education" class="grid scroll-mt-20 gap-y-2.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+          <h2 class="font-mono text-[11px] uppercase leading-normal tracking-[0.08em] text-muted sm:pt-[5px]">
+            <span class="label-mark">Education</span>
+          </h2>
+          <ul class="flex flex-col gap-3">
+            <template x-for="(edu, i) in d.education" :key="i">
+              <li class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
+                <p class="text-[15px] font-medium">
+                  <span x-text="edu.degree"></span>
+                  <span class="font-normal text-muted" x-text="'· ' + edu.institution"></span>
+                </p>
+                <span class="pt-0.5 font-mono text-[12.5px] tabular-nums text-faint" x-text="edu.year"></span>
+                <p class="col-start-1 text-sm text-faint" x-show="edu.detail" x-html="edu.detail"></p>
+              </li>
+            </template>
+          </ul>
+        </section>
+
+
+        <!-- ========================================================== -->
+        <!--  CONTACT                                                    -->
+        <!-- ========================================================== -->
+        <section id="contact" class="grid scroll-mt-20 gap-y-2.5 sm:grid-cols-[136px_minmax(0,1fr)] sm:gap-x-7">
+          <h2 class="font-mono text-[11px] uppercase leading-normal tracking-[0.08em] text-muted sm:pt-[5px]">
+            <span class="label-mark">Contact</span>
+          </h2>
+          <div>
+            <p class="flex flex-wrap items-baseline gap-x-3.5 gap-y-2">
+              <span class="text-[clamp(1.25rem,4.4vw,1.75rem)] font-medium tracking-[-0.02em] [overflow-wrap:anywhere]" x-ref="email" x-text="d.social.email"></span>
+              <button type="button"
+                      class="inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-xs transition-colors duration-150"
+                      :class="copyState === 'copied' ? 'is-done border-accent text-accent' : 'border-rule text-muted hover:border-ink/30 hover:text-ink'"
+                      @click="copyEmail()">
+                <svg class="chk" viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2 6.5 4.5 9 10 3.5" /></svg>
+                <span x-text="copyState === 'copied' ? 'Copied' : 'Copy'"></span>
+              </button>
+              <span class="font-mono text-xs text-faint" x-show="copyState === 'selected'">Selected. Copy it with Ctrl+C or ⌘C.</span>
+              <span class="sr-only" aria-live="polite" x-text="copyMessage"></span>
+            </p>
+            <p class="mt-6 flex flex-wrap gap-x-[22px] gap-y-1.5 text-[15px]">
+              <a class="link group" :href="d.social.linkedin" x-show="d.social.linkedin" target="_blank" rel="noopener noreferrer">LinkedIn<span class="ml-0.5 inline-block font-mono text-[0.85em] text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-[2px] motion-safe:group-hover:translate-x-[2px]" aria-hidden="true">↗</span></a>
+              <a class="link group" :href="d.social.github" x-show="d.social.github" target="_blank" rel="noopener noreferrer">GitHub<span class="ml-0.5 inline-block font-mono text-[0.85em] text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-[2px] motion-safe:group-hover:translate-x-[2px]" aria-hidden="true">↗</span></a>
+              <a class="link group" :href="d.social.scholar" x-show="d.social.scholar" target="_blank" rel="noopener noreferrer">Google Scholar<span class="ml-0.5 inline-block font-mono text-[0.85em] text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:-translate-y-[2px] motion-safe:group-hover:translate-x-[2px]" aria-hidden="true">↗</span></a>
+              <a class="link group" :href="d.meta.cvPath" x-show="d.meta.cvPath" download>Résumé (PDF)<span class="ml-0.5 inline-block font-mono text-[0.85em] text-faint motion-safe:transition-transform motion-safe:duration-150 motion-safe:group-hover:translate-y-[2px]" aria-hidden="true">↓</span></a>
+            </p>
+          </div>
+        </section>
+
+      </main>
 
       <!-- ========================================================== -->
-      <!--  CONTACT / FOOTER                                           -->
+      <!--  FOOTER — copyright, reading line, data date, source panel  -->
       <!-- ========================================================== -->
-      <section id="contact" class="py-20 px-6">
-        <div class="max-w-3xl mx-auto text-center fade-section">
-          <h2 class="font-serif text-3xl font-bold mb-4">Let's Connect</h2>
-          <p class="text-neutral-500 dark:text-neutral-400 mb-10 max-w-md mx-auto">
-            Whether it's a collaboration, a dataset, or just a good book recommendation — I'd love to hear from you.
+      <footer class="mt-14 flex flex-col gap-1 border-t border-rule pt-[18px] font-mono text-[11.5px] text-faint">
+        <p>
+          &copy; <span x-text="new Date().getFullYear()"></span> <span x-text="d.meta.name"></span><span x-show="d.meta.footer" x-text="' · ' + d.meta.footer"></span>
+        </p>
+
+        <!-- Currently reading. Optional: hidden when reading.title is empty -->
+        <template x-if="d.reading && d.reading.title">
+          <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span x-text="'Reading: ' + d.reading.title + (d.reading.author ? ' by ' + d.reading.author : '')"></span>
+            <span class="relative h-[3px] w-12 overflow-hidden rounded-full bg-rule" aria-hidden="true">
+              <span class="absolute inset-y-0 left-0 bg-accent" :style="'width:' + clampPct(d.reading.progress) + '%'"></span>
+            </span>
+            <span class="tabular-nums" x-text="clampPct(d.reading.progress) + '%'"></span>
           </p>
+        </template>
 
-          <div class="flex items-center justify-center gap-5 mb-8">
-            <a :href="d.social.linkedin" target="_blank" rel="noopener noreferrer"
-               class="hover-lift p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700" aria-label="LinkedIn">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
-            </a>
-            <a :href="d.social.github" target="_blank" rel="noopener noreferrer"
-               class="hover-lift p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700" aria-label="GitHub">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-            </a>
-            <a :href="'mailto:' + d.social.email"
-               class="hover-lift p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700" aria-label="Email">
-              <i data-lucide="mail" class="w-5 h-5"></i>
-            </a>
-            <a :href="d.social.scholar" x-show="d.social.scholar" target="_blank" rel="noopener noreferrer"
-               class="hover-lift p-3 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700" aria-label="Google Scholar">
-              <i data-lucide="book-marked" class="w-5 h-5"></i>
-            </a>
-          </div>
-
-          <a :href="d.meta.cvPath" x-show="d.meta.cvPath" download
-             class="inline-flex items-center gap-2 px-6 py-3 rounded-full
-                    bg-accent text-white font-medium text-sm
-                    hover:bg-accent-hover transition-colors shadow-lg shadow-accent/20">
-            <i data-lucide="download" class="w-4 h-4"></i>
-            Download CV
-          </a>
-        </div>
-      </section>
-
-      <!-- Footer -->
-      <footer class="py-8 px-6 text-center">
-        <p class="text-xs text-neutral-400 dark:text-neutral-600">
-          &copy; <span x-text="new Date().getFullYear()"></span> <span x-text="d.meta.name"></span> ·
-          <span x-text="d.meta.footer"></span>
+        <p>
+          <span x-show="updated" x-text="'Updated ' + updated + ' · '"></span><button type="button"
+                  class="link text-muted hover:text-ink"
+                  aria-controls="source"
+                  :aria-expanded="srcOpen"
+                  @click="srcOpen = !srcOpen">portfolio.json</button>
         </p>
       </footer>
 
+      <!-- Raw data panel: slides open by growing its grid row from 0fr to 1fr -->
+      <div id="source"
+           class="grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.25,0.7,0.2,1)] motion-reduce:transition-none"
+           :class="srcOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+           :inert="!srcOpen">
+        <div class="min-h-0 overflow-hidden">
+          <pre class="mt-3 max-h-[60vh] overflow-auto rounded-md bg-rule/40 px-4 py-3.5 font-mono text-xs leading-relaxed text-muted" x-text="rawJson"></pre>
+        </div>
+      </div>
+
+      </div><!-- /page column -->
     </div><!-- /main content wrapper -->
   </template>
 
@@ -652,93 +545,208 @@
   <!-- ============================================================== -->
   <script>
     /**
-     * portfolio() — The main Alpine.js data function.
+     * portfolioV2() — The v2 Alpine.js data function.
      *
-     * On init it fetches data/portfolio.json and populates `this.d`
-     * which is the reactive data object driving every section.
-     *
-     * Dynamic content is rendered via Alpine directives (x-text,
-     * x-html, x-for), so most content changes are JSON-only. The few
-     * strings that live in this file (tab title, meta description,
-     * section headings and intros, loading and error messages) are
-     * listed under Rule #1 in MAINTAIN.md.
+     * On init it fetches data/portfolio.json, keeps the raw text for the
+     * source panel and the Last-Modified date for the footer, and builds
+     * the to-scale experience timeline from the dates strings.
      */
-    function portfolio() {
+    function portfolioV2() {
+      // Figures set in mono inside prose: ~32M, 819K, <0.1, 5%, ~10×, 100K+ and plain numbers.
+      // Each match ends on a digit or a unit, so a trailing period stays out.
+      const NUM = /(?:~|<)?\d(?:[\d,.]*\d)?(?:[KMB](?![A-Za-z])|×|%)?\+?/g;
+      const NUM_CLASS = 'font-mono text-[0.9em] tracking-[-0.01em] tabular-nums text-ink';
+      const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+      const SWEEP_MS = 1200;          // Timeline sweep across the whole axis
+      const COPY_RESET_MS = 2000;     // How long "Copied" stays on the button
+      const HL_START_MS = 300;        // Highlighter: pause before the first stroke
+      const HL_MS_PER_CHAR = 30;      // Highlighter: pen speed, the same for every phrase
+      const HL_GAP_MS = 120;          // Highlighter: pause between the two strokes
+      const HEAT_CLASSES = ['bg-rule', 'bg-accent/20', 'bg-accent/40', 'bg-accent/60', 'bg-accent/80', 'bg-accent'];
+      const HEAT_LABELS = ['No activity', 'Light', 'Moderate', 'Active', 'Very active', 'Intense'];
+
+      const escapeHtml = s => String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+      // "Jun 2025" -> months since year 0, or null when it doesn't parse
+      function monthIndex(s) {
+        const m = s.trim().match(/^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{4})$/);
+        if (!m) return null;
+        const mi = MONTHS.indexOf(m[1].toLowerCase());
+        return mi < 0 ? null : Number(m[2]) * 12 + mi;
+      }
+
+      // "Jul 2024 — May 2025" -> { start, end, present }, or null when it doesn't parse
+      function parseRange(str, nowIdx) {
+        const parts = String(str || '').split(/\s+[—–-]\s+/);
+        if (parts.length !== 2) return null;
+        const start = monthIndex(parts[0]);
+        const present = /^(present|now|current)$/i.test(parts[1].trim());
+        const endMonth = present ? null : monthIndex(parts[1]);
+        // A closed range runs through the end of its last month
+        const end = present ? nowIdx : (endMonth === null ? NaN : endMonth + 1);
+        if (start === null || !(end > start)) return null;
+        return { start, end, present };
+      }
+
       return {
         /* ── State ── */
-        darkMode: false,
-        mobileNav: false,
+        scrolled: false,        // Page scrolled past the top; shows the navbar's hairline
         loaded: false,
         loadError: '',          // '' | 'file' (opened as file://) | 'data' (missing or invalid JSON)
-        activeStep: null,       // Methodology: which step is expanded
         d: {},                  // Portfolio data object (from JSON)
+        rawJson: '',            // The file's text, shown in the source panel
+        updated: '',            // "Dec 18, 2026" from Last-Modified; '' hides it
+        timeline: null,         // { segs, ticks } or null when a dates string doesn't parse
+        swept: false,           // Set once the timeline first scrolls into view
+        hoverJob: null,         // Index of the role linked between the bar and the list
+        copyState: '',          // '' | 'copied' | 'selected'
+        copyMessage: '',        // Screen-reader announcement for the copy button
+        copyTimer: null,
+        srcOpen: false,         // Source panel open
 
         /* ── Lifecycle ── */
         init() {
-          // Respect OS dark mode preference on first load
-          if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            this.darkMode = true;
-          }
-
-          // Fetch portfolio data from JSON
           fetch('data/portfolio.json')
             .then(r => {
               if (!r.ok) throw new Error('Failed to load portfolio data');
-              return r.json();
+              this.updated = this.formatDate(r.headers.get('Last-Modified'));
+              return r.text();
             })
-            .then(data => {
-              this.d = data;
+            .then(text => {
+              this.d = JSON.parse(text);
+              this.rawJson = text.trimEnd();
+              this.timeline = this.buildTimeline(this.d.experience || []);
               this.loaded = true;
-
-              // Re-create Lucide icons after Alpine renders templates
-              this.$nextTick(() => {
-                // Icons are decorative: if the icon CDN is blocked, the sections must
-                // still be revealed, or every .fade-section stays at opacity 0
-                try {
-                  lucide.createIcons();
-                } catch (iconErr) {
-                  console.warn('Lucide icons unavailable:', iconErr);
-                }
-                this.initScrollObserver();
-              });
             })
             .catch(err => {
               console.error('Portfolio data load error:', err);
-              // Browsers block fetch() on file:// URLs, the usual cause when index.html is double-clicked
+              // Browsers block fetch() on file:// URLs, the usual cause when the page is double-clicked
               this.loadError = window.location.protocol === 'file:' ? 'file' : 'data';
             });
         },
 
-        /* ── Scroll-triggered fade-in ── */
-        initScrollObserver() {
-          const observer = new IntersectionObserver(
-            (entries) => {
-              entries.forEach(e => {
-                if (e.isIntersecting) e.target.classList.add('visible');
-              });
-            },
-            { threshold: 0.08 }
-          );
-          document.querySelectorAll('.fade-section').forEach(s => observer.observe(s));
+        /* ── Text helpers ── */
+        // Escapes the text, then wraps each figure in a mono span; used with x-html
+        fmt(text) {
+          if (!text) return '';
+          const s = String(text);
+          let out = '';
+          let last = 0;
+          for (const m of s.matchAll(NUM)) {
+            out += escapeHtml(s.slice(last, m.index)) + '<span class="' + NUM_CLASS + '">' + escapeHtml(m[0]) + '</span>';
+            last = m.index + m[0].length;
+          }
+          return out + escapeHtml(s.slice(last));
+        },
+        // Highlighter timing. Duration follows the phrase's length, so a phrase that wraps onto
+        // another line isn't rushed through its first part; the second stroke starts once the first ends.
+        hlTiming(index) {
+          const phrases = [this.d.meta.taglineHighlight1 || '', this.d.meta.taglineHighlight2 || ''];
+          const durations = phrases.map(p => p.length * HL_MS_PER_CHAR);
+          const delay = index === 0 ? HL_START_MS : HL_START_MS + durations[0] + HL_GAP_MS;
+          return 'animation-duration:' + durations[index] + 'ms;animation-delay:' + delay + 'ms';
+        },
+        countLabel(n, noun) {
+          return n + ' ' + noun + (n === 1 ? '' : 's');
+        },
+        formatDate(header) {
+          if (!header) return '';
+          const dt = new Date(header);
+          if (isNaN(dt)) return '';
+          return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        },
+        clampPct(v) {
+          return Math.max(0, Math.min(100, Number(v) || 0));
+        },
+        localUrl() {
+          const file = window.location.pathname.split('/').pop();
+          return 'http://localhost:8000/' + (file && file !== 'index.html' ? file : '');
         },
 
-        /* ── Heatmap color helper ── */
-        heatmapColor(level) {
-          const colors = [
-            'bg-neutral-200 dark:bg-neutral-800',
-            'bg-indigo-200 dark:bg-indigo-900/60',
-            'bg-indigo-300 dark:bg-indigo-700/60',
-            'bg-indigo-400 dark:bg-indigo-500/70',
-            'bg-accent dark:bg-indigo-400',
-            'bg-indigo-600 dark:bg-indigo-300',
-          ];
-          return colors[Math.min(level, colors.length - 1)];
+        /* ── Experience timeline ── */
+        // Domain runs from January of the first start year to January after the last end
+        buildTimeline(jobs) {
+          const now = new Date();
+          const nowIdx = now.getFullYear() * 12 + now.getMonth() + (now.getDate() - 1) / 31;
+          const ranges = jobs.map(j => parseRange(j.dates, nowIdx));
+          if (!ranges.length || !ranges.every(Boolean)) return null;
+          const lo = Math.floor(Math.min(...ranges.map(r => r.start)) / 12) * 12;
+          const hi = Math.ceil(Math.max(...ranges.map(r => r.end)) / 12) * 12;
+          const pct = v => ((v - lo) / (hi - lo)) * 100;
+          const segs = ranges.map(r => ({
+            left: pct(r.start),
+            width: pct(r.end) - pct(r.start),
+            present: r.present,
+            // Each span starts when the sweep reaches its start date, so gaps play as pauses
+            delay: (pct(r.start) / 100) * SWEEP_MS,
+            duration: ((pct(r.end) - pct(r.start)) / 100) * SWEEP_MS,
+          }));
+          const ticks = [];
+          for (let y = lo / 12; y < hi / 12; y++) ticks.push({ year: y, left: pct(y * 12) });
+          return { segs, ticks };
+        },
+        segClass(seg, i) {
+          const active = this.hoverJob === null ? seg.present : this.hoverJob === i;
+          let tone = 'bg-faint opacity-50';
+          if (active) tone = 'bg-accent opacity-100';
+          else if (this.hoverJob !== null) tone = 'bg-faint opacity-25';
+          return this.swept ? tone + ' tl-sweep' : tone;
+        },
+        segStyle(seg) {
+          return 'left:' + seg.left + '%;width:' + seg.width + '%;'
+            + 'animation-delay:' + seg.delay + 'ms;animation-duration:' + seg.duration + 'ms';
+        },
+        // The bar rests fully drawn; the sweep only replays it once it's well into view
+        watchTimeline(el) {
+          if (!('IntersectionObserver' in window)) return;
+          const io = new IntersectionObserver(entries => {
+            if (entries.some(e => e.isIntersecting)) {
+              io.disconnect();
+              this.swept = true;
+            }
+          }, { rootMargin: '0px 0px -12% 0px', threshold: 1 });
+          io.observe(el);
         },
 
-        /* ── Heatmap tooltip helper ── */
-        heatmapLabel(level) {
-          const labels = ['No activity', 'Light', 'Moderate', 'Active', 'Very active', 'Intense'];
-          return labels[Math.min(level, labels.length - 1)];
+        /* ── Copy email ── */
+        copyEmail() {
+          const done = state => {
+            this.copyState = state;
+            this.copyMessage = state === 'copied'
+              ? 'Email address copied.'
+              : 'Email address selected. Copy it with Ctrl+C or Command+C.';
+            clearTimeout(this.copyTimer);
+            this.copyTimer = setTimeout(() => {
+              this.copyState = '';
+              this.copyMessage = '';
+            }, COPY_RESET_MS);
+          };
+          // Selecting the text changes no DOM nodes; it leaves a one-keystroke copy when the Clipboard API is refused
+          const selectAddress = () => {
+            const range = document.createRange();
+            range.selectNodeContents(this.$refs.email);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+            done('selected');
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(this.d.social.email).then(() => done('copied'), selectAddress);
+          } else {
+            selectAddress();
+          }
+        },
+
+        /* ── Activity strip ── */
+        heatClass(level) {
+          return HEAT_CLASSES[Math.max(0, Math.min(level, HEAT_CLASSES.length - 1))];
+        },
+        heatLabel(level) {
+          return HEAT_LABELS[Math.max(0, Math.min(level, HEAT_LABELS.length - 1))];
         },
       };
     }
